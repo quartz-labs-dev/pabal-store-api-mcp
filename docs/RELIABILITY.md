@@ -1,0 +1,104 @@
+# Reliability
+
+This file records pitfalls that are easy for coding agents to reintroduce.
+Read it before touching MCP logging, store API clients, ASO image upload, release
+notes, or publishing.
+
+## MCP Stdout Must Stay JSON-RPC
+
+The server communicates with MCP clients over stdio. Stdout is reserved for
+JSON-RPC messages.
+
+Rules:
+
+- Do not use `console.log` for diagnostics.
+- Do not use `console.info` for diagnostics.
+- Use `console.error` for logs.
+- Keep the redirect in `src/index.ts` unless a safer replacement exists.
+
+Why it matters:
+
+Strict MCP clients can fail if ordinary logs corrupt stdout.
+
+## Google Play Edit Lifecycle
+
+Google Play changes happen inside edit sessions.
+
+```text
+create edit -> mutate listings/images/tracks -> commit edit -> edit is gone
+```
+
+Important rule:
+
+- Do not retry `edits.commit` after a successful commit.
+
+Prior learning:
+
+- Google Play edits are deleted after successful commit, so gaxios retries on
+  `edits.commit` can surface false "This Edit has been deleted" errors.
+  `commitEdit` should pass `retry: false`.
+
+Impact:
+
+Users can see a failed MCP result even though the store update actually
+succeeded. Bad. That creates duplicate manual work and makes agents chase a fake
+failure.
+
+## App Store Screenshots and App Previews
+
+Screenshot replacement must not accidentally delete app previews/videos.
+
+Before changing screenshot behavior, check:
+
+- `src/core/helpers/screenshot-helpers.ts`
+- `src/core/services/app-store-service.ts`
+- `src/packages/stores/app-store/client.ts`
+- `tests/unit/packages/stores/app-store/client-screenshots.test.ts`
+
+If the requested behavior is "replace screenshots", preserve non-screenshot
+media unless the user explicitly asks to remove it.
+
+## Image Upload Defaults
+
+`aso-push` uses conservative defaults when image upload is enabled:
+
+- image upload timeout: 10 minutes
+- image locale batch size: 1
+
+These defaults reduce store API flakiness and make failures easier to isolate.
+If you change them, document the reason and update tests.
+
+## Local Credentials and ASO Data
+
+The package is local-first.
+
+Credentials and registered app data live under the user's local config
+directory, normally `~/.config/pabal-mcp`.
+
+Do not add behavior that sends credentials, service account JSON, private keys,
+or cached ASO data to any external service beyond the App Store Connect and
+Google Play APIs the user explicitly configures.
+
+## Published Package vs Local Source
+
+Many MCP clients run this package with:
+
+```bash
+npx -y pabal-store-api-mcp
+```
+
+That uses the published package. Local source or `dist` changes are not used
+unless the MCP config points at a local build or the package has been published.
+
+Before claiming an MCP behavior is fixed for users, check whether the fix has
+been published or whether the user's MCP config runs local source.
+
+## Release Risk Checklist
+
+Before release or publish work:
+
+- Run `yarn build`.
+- Confirm the package version in `package.json`.
+- Confirm `files` includes the built output and `bin`.
+- Confirm `bin/pabal-store-api-mcp.js` still points at the built server.
+- Remember `prepublishOnly` runs `yarn build`.
