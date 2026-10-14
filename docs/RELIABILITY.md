@@ -102,3 +102,29 @@ Before release or publish work:
 - Confirm `files` includes the built output and `bin`.
 - Confirm `bin/pabal-store-api-mcp.js` still points at the built server.
 - Remember `prepublishOnly` runs `yarn build`.
+
+## App Asset Library (creatives-push)
+
+The asset library endpoints are not in appstore-connect-sdk. They go through
+`AppStoreClient.requestJson`, typed by `generated-types.ts` (regenerated from
+Apple's OpenAPI spec 4.5.1 with openapi-typescript).
+
+Rules:
+
+- Pass request bodies as objects. The SDK runs `JSON.stringify` on the body, so
+  a pre-serialized string is encoded twice.
+- Placements are immutable. Replacing a creative is delete placement, then
+  create placement; the asset stays in the library.
+- An asset with placements cannot be deleted. Delete placements first.
+- Read specs and placement groups from `appAssetLibraryRefData` at runtime.
+  Apple's docs say not to hard-code them.
+- Commit with `uploaded: true` only. There is no checksum; Apple checks the
+  received bytes against the reserved `fileSize`.
+- `sdk.request` throws its own bundled `ResponseError`, not the class
+  `handleSdkError` checks. `requestJson` reads the response itself so status
+  and body reach the error message.
+- A standalone review submission is always newly created. Reusing an open
+  draft submission would also submit whatever else it holds.
+- On a live version, `creatives-place` only accepts `APPROVED` assets.
+- The first live run of a new publishing path should be attended. Use
+  `dryRun` first.

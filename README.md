@@ -60,6 +60,7 @@ See the app management docs for the detailed format: [English](docs/en-US/apps.m
 - **Authentication**: `auth-check`
 - **App Management**: `apps-init`, `apps-add`, `apps-search`
 - **ASO Sync**: `aso-pull`, `aso-push`
+- **Creative Assets**: `creatives-push`, `creatives-place`
 - **Release Management**: `release-check-versions`, `release-create`, `release-pull-notes`, `release-update-notes`
 
 <br>

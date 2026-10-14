@@ -8,6 +8,8 @@ import { handleAddApp } from "./tools/apps/add";
 import { handleSearchApps } from "./tools/apps/search";
 import { handleAsoPull } from "./tools/aso/pull";
 import { handleAsoPush } from "./tools/aso/push";
+import { handleCreativesPlace } from "./tools/creatives/place";
+import { handleCreativesPush } from "./tools/creatives/push";
 import { handleAsoCreateVersion } from "./tools/release/create";
 import { handleAsoPullReleaseNotes } from "./tools/release/pull-notes";
 import { handleUpdateNotes } from "./tools/release/update-notes";
@@ -310,6 +312,124 @@ registerToolWithInfo(
   },
   handleAsoPush,
   "ASO Data Sync"
+);
+
+// ============================================================================
+// Creative Assets (creatives-*)
+// ============================================================================
+
+registerToolWithInfo(
+  "creatives-push",
+  {
+    description:
+      "Upload App Store product page header and search results creatives (video or image) to the app's asset library. With an editable App Store version, places them per locale on that version (reviewed with it). Without one, submits them for review on their own; place them with creatives-place after approval. Submitting sends the assets to App Review, so run with dryRun first.",
+    inputSchema: z.object({
+      app: z.string().optional().describe("Registered app slug"),
+      bundleId: z.string().optional().describe("App Store bundle ID"),
+      assets: z
+        .array(
+          z.object({
+            path: z
+              .string()
+              .describe(
+                "Absolute path to the .mp4/.mov/.m4v or .png/.jpg file"
+              ),
+            placement: z
+              .enum(["header", "search"])
+              .describe(
+                "header = product page header, search = search results asset"
+              ),
+            locales: z
+              .array(z.string())
+              .optional()
+              .describe(
+                "Version locales to place on (required when placing on a version)"
+              ),
+            previewFrameTimeCode: z
+              .string()
+              .optional()
+              .describe("Video poster frame, HH:MM:SS:FF (e.g. 00:00:01:00)"),
+            referenceName: z
+              .string()
+              .optional()
+              .describe("Name shown in the asset library"),
+          })
+        )
+        .min(1),
+      target: z
+        .enum(["auto", "version", "standalone"])
+        .optional()
+        .describe(
+          "auto (default): editable version if one exists, else standalone review. version: place on the editable version. standalone: submit for review on their own"
+        ),
+      versionId: z
+        .string()
+        .optional()
+        .describe(
+          "App Store version ID (default: the version in PREPARE_FOR_SUBMISSION)"
+        ),
+      processingTimeoutMs: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          "How long to wait for Apple to process each upload (default: 900000)"
+        ),
+      dryRun: z
+        .boolean()
+        .optional()
+        .describe(
+          "If true, resolves the target, specs, and current placements without uploading or submitting"
+        ),
+    }),
+  },
+  handleCreativesPush,
+  "Creative Assets"
+);
+
+registerToolWithInfo(
+  "creatives-place",
+  {
+    description:
+      "Place creative assets already in the asset library on a version's locales, replacing the current header or search results asset. Defaults to the editable version, else the live version; the live version only takes approved assets and the change goes live without a new release. Run with dryRun first.",
+    inputSchema: z.object({
+      app: z.string().optional().describe("Registered app slug"),
+      bundleId: z.string().optional().describe("App Store bundle ID"),
+      assets: z
+        .array(
+          z.object({
+            assetId: z
+              .string()
+              .describe(
+                "Asset library image or video ID (from creatives-push)"
+              ),
+            placement: z
+              .enum(["header", "search"])
+              .describe(
+                "header = product page header, search = search results asset"
+              ),
+            locales: z
+              .array(z.string())
+              .min(1)
+              .describe("Version locales to place the asset on"),
+          })
+        )
+        .min(1),
+      versionId: z
+        .string()
+        .optional()
+        .describe(
+          "App Store version ID (default: editable version, else the live one)"
+        ),
+      dryRun: z
+        .boolean()
+        .optional()
+        .describe("If true, shows what each slot would replace"),
+    }),
+  },
+  handleCreativesPlace,
+  "Creative Assets"
 );
 
 // ============================================================================

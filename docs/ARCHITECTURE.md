@@ -56,6 +56,7 @@ Tool handlers live under:
 - `src/tools/auth/`
 - `src/tools/apps/`
 - `src/tools/aso/`
+- `src/tools/creatives/`
 - `src/tools/release/`
 
 Tool handlers are responsible for:
@@ -75,6 +76,9 @@ Important services:
 - `AppResolutionService`: resolves registered app slugs, bundle IDs, and package
   names.
 - `AppStoreService`: App Store-facing workflow orchestration.
+- `AppStoreCreativesService`: App Asset Library uploads, standalone review
+  submissions, and per-locale creative placements (`creatives-push`,
+  `creatives-place`).
 - `GooglePlayService`: Google Play-facing workflow orchestration.
 - `service-helpers.ts`: shared service result helpers and prerequisite checks.
 

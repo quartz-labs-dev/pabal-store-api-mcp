@@ -222,6 +222,9 @@ chmod 600 ~/.config/pabal-mcp/*
 - ASO 동기화
   - `aso-pull`: ASO 데이터를 로컬 캐시(.aso/)에 가져오기
   - `aso-push`: 로컬 캐시(.aso/)의 ASO 데이터를 스토어에 반영
+- 크리에이티브 자산
+  - `creatives-push`: 상품 페이지 헤더·검색 결과 소재를 올리고, 편집 가능한 버전에 배치하거나 단독으로 심사 제출 ([자세히](./creatives.md))
+  - `creatives-place`: 승인된 소재를 라이브 버전 포함 버전의 언어마다 배치
 - 릴리스 관리
   - `release-check-versions`: 앱별 최신 버전 조회
   - `release-create`: 새 버전 생성

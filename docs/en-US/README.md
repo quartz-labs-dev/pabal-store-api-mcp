@@ -233,6 +233,9 @@ This applies to every file under `~/.config/pabal-mcp/`; rerun after adding any 
 - ASO data sync
   - `aso-pull`: Fetch ASO data to the `.aso/` local cache.
   - `aso-push`: Push ASO data from `.aso/` to the stores.
+- Creative assets
+  - `creatives-push`: Upload product page header / search results creatives; place them on the editable version or submit them for review on their own ([details](./creatives.md)).
+  - `creatives-place`: Place approved creatives on a version per locale, including the live version.
 - Release management
   - `release-check-versions`: Show the latest versions per store.
   - `release-create`: Create a new version.

@@ -1586,6 +1586,57 @@ export class AppStoreClient {
     }
   }
 
+  /**
+   * JSON:API request for endpoints appstore-connect-sdk does not generate yet,
+   * such as the App Asset Library. Types come from `generated-types.ts`.
+   * Pass `body` as an object: the SDK serializes it, so a string would be
+   * encoded twice.
+   */
+  async requestJson<T>(
+    method: "GET" | "POST" | "PATCH" | "DELETE",
+    path: string,
+    body?: object
+  ): Promise<T | undefined> {
+    try {
+      const response = await this.sdk.request(
+        {
+          path: this.normalizeEndpoint(path),
+          method,
+          headers: body ? { "Content-Type": "application/json" } : undefined,
+        },
+        body ? { body: body as unknown as BodyInit } : undefined
+      );
+      if (response.status === 204) return undefined;
+      return (await response.json()) as T;
+    } catch (error) {
+      // sdk.request throws its own bundled ResponseError, which is not the
+      // class handleSdkError checks, so read the response here.
+      const response = (error as { response?: unknown } | null)?.response;
+      if (response instanceof Response) {
+        const payload = await response.text().catch(() => "");
+        throw new Error(
+          `App Store Connect API error: ${response.status} ${response.statusText} (${method} ${path})\n${payload}`
+        );
+      }
+      return await this.handleSdkError(error);
+    }
+  }
+
+  async getAppId(): Promise<string> {
+    return this.findAppId();
+  }
+
+  async listVersionLocalizations(
+    versionId: string
+  ): Promise<Array<{ id: string; locale: string }>> {
+    const response = await this.listAppStoreVersionLocalizations(versionId);
+    return (response.data ?? []).flatMap((localization) =>
+      localization.attributes?.locale
+        ? [{ id: localization.id, locale: localization.attributes.locale }]
+        : []
+    );
+  }
+
   private formatErrorPayload(payload: unknown): string {
     if (!payload) return "";
     if (typeof payload === "string") return payload;
