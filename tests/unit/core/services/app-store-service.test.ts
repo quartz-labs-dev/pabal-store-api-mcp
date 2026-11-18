@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   AppStoreService,
+  resolveAppStoreScreenshotUploads,
   resolveAppStoreLocales,
 } from "@/core/services/app-store-service";
 import type { ServiceResult } from "@/core/services/types";
@@ -25,6 +26,34 @@ class TestAppStoreService extends AppStoreService {
 }
 
 describe("app-store-service", () => {
+  describe("resolveAppStoreScreenshotUploads", () => {
+    it("maps iPhone, iPad, and Apple Watch screenshots to store display types", () => {
+      const result = resolveAppStoreScreenshotUploads("/push/store", {
+        iphone65: ["app-store/screenshots/en-US/iphone65-1.png"],
+        ipad13: ["app-store/screenshots/en-US/ipad13-1.png"],
+        appleWatch: ["app-store/screenshots/en-US/appleWatch-1.png"],
+      });
+
+      assert.deepEqual(result, [
+        {
+          path: "/push/store/app-store/screenshots/en-US/iphone65-1.png",
+          displayType: "APP_IPHONE_65",
+          filename: "iphone65-1.png",
+        },
+        {
+          path: "/push/store/app-store/screenshots/en-US/ipad13-1.png",
+          displayType: "APP_IPAD_PRO_3GEN_129",
+          filename: "ipad13-1.png",
+        },
+        {
+          path: "/push/store/app-store/screenshots/en-US/appleWatch-1.png",
+          displayType: "APP_WATCH_SERIES_10",
+          filename: "appleWatch-1.png",
+        },
+      ]);
+    });
+  });
+
   describe("resolveAppStoreLocales", () => {
     it("should return every locale when no allowlist is provided", () => {
       const result = resolveAppStoreLocales(["en-US", "ko-KR"]);
@@ -111,6 +140,29 @@ describe("app-store-service", () => {
 
       assert.equal(result.success, false);
       assert.deepEqual(attemptedLocales.sort(), [...locales].sort());
+    });
+
+    it("should look for the editable version on the requested platform", async () => {
+      const requestedPlatforms: string[] = [];
+      const client = {
+        getAllVersions: async (_limit: number, platform: string) => {
+          requestedPlatforms.push(platform);
+          return createEditableVersion();
+        },
+        updateWhatsNew: async () => {},
+      } as unknown as AppStoreClient;
+
+      const service = new TestAppStoreService(client);
+      const result = await service.updateReleaseNotes(
+        "com.example.app",
+        { "en-US": "Now on Mac" },
+        undefined,
+        undefined,
+        "MAC_OS"
+      );
+
+      assert.equal(result.success, true);
+      assert.deepEqual(requestedPlatforms, ["MAC_OS"]);
     });
   });
 });

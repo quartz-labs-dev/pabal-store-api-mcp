@@ -13,6 +13,12 @@ import { AppResolutionService } from "@/core/services/app-resolution-service";
 import { AppStoreService } from "@/core/services/app-store-service";
 import { GooglePlayService } from "@/core/services/google-play-service";
 import { formatPushResult } from "@/core/helpers/formatters";
+import type { PushAsoResult } from "@/core/services/types";
+import {
+  buildPushReceipt,
+  writePushReceipt,
+} from "@/core/workflows/push-receipt";
+import { join } from "node:path";
 
 const DEFAULT_IMAGE_UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
 const DEFAULT_IMAGE_LOCALE_BATCH_SIZE = 1;
@@ -205,13 +211,15 @@ export async function handleAsoPush(options: AsoPushOptions) {
   }
 
   const results: string[] = [];
+  let googlePlayResult: PushAsoResult | undefined;
+  let appStoreResult: PushAsoResult | undefined;
 
   // Push to Google Play
   if (store === "googlePlay" || store === "both") {
     if (!hasGooglePlay) {
       results.push(`⏭️  Skipping Google Play (not registered for Google Play)`);
     } else {
-      const result = await googlePlayService.pushAsoData({
+      googlePlayResult = await googlePlayService.pushAsoData({
         config,
         packageName,
         localAsoData: configData,
@@ -222,7 +230,7 @@ export async function handleAsoPush(options: AsoPushOptions) {
         imageLocaleBatchSize,
         slug,
       });
-      results.push(formatPushResult("Google Play", result));
+      results.push(formatPushResult("Google Play", googlePlayResult));
     }
   }
 
@@ -231,7 +239,7 @@ export async function handleAsoPush(options: AsoPushOptions) {
     if (!hasAppStore) {
       results.push(`⏭️  Skipping App Store (not registered for App Store)`);
     } else {
-      const appStoreResult = await appStoreService.pushAsoData({
+      appStoreResult = await appStoreService.pushAsoData({
         config,
         bundleId,
         localAsoData: configData,
@@ -242,6 +250,28 @@ export async function handleAsoPush(options: AsoPushOptions) {
         slug,
       });
       results.push(formatPushResult("App Store", appStoreResult));
+    }
+  }
+
+  const receipt = buildPushReceipt({
+    slug,
+    asoData: configData,
+    pushedAt: new Date(),
+    uploadImages,
+    screenshotsBaseDir: join(getAsoPushDir(), "products", slug, "store"),
+    appStore: appStoreResult,
+    googlePlay: googlePlayResult,
+  });
+  if (receipt.entries.length > 0) {
+    try {
+      const receiptPath = writePushReceipt(getAsoDir(), receipt);
+      results.push(`🧾 Push receipt: ${receiptPath}`);
+    } catch (error) {
+      results.push(
+        `⚠️  Push receipt not written: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
   }
 

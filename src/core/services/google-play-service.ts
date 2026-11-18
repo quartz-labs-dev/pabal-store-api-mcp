@@ -425,6 +425,7 @@ export class GooglePlayService {
             let screenshots: {
               phone: string[];
               tablet: string[];
+              wear: string[];
               featureGraphic: string | null;
             };
 
@@ -442,6 +443,9 @@ export class GooglePlayService {
                   (p) => `${screenshotsBaseDir}/${p}`
                 ),
                 tablet: (relativePaths.tablet || []).map(
+                  (p) => `${screenshotsBaseDir}/${p}`
+                ),
+                wear: (relativePaths.wear || []).map(
                   (p) => `${screenshotsBaseDir}/${p}`
                 ),
                 featureGraphic: localeData.featureGraphic
@@ -470,6 +474,7 @@ export class GooglePlayService {
               screenshots = {
                 phone: fsScreenshots.phone,
                 tablet: fsScreenshots.tablet10,
+                wear: fsScreenshots.wear,
                 featureGraphic: fsScreenshots.featureGraphic,
               };
             }
@@ -486,6 +491,7 @@ export class GooglePlayService {
             const hasImagesToUpload =
               screenshots.phone.length > 0 ||
               screenshots.tablet.length > 0 ||
+              screenshots.wear.length > 0 ||
               Boolean(screenshots.featureGraphic);
             if (!hasImagesToUpload) {
               console.error(
@@ -507,6 +513,7 @@ export class GooglePlayService {
               phoneScreenshots: screenshots.phone,
               sevenInchScreenshots: screenshots.phone,
               tenInchScreenshots: screenshots.tablet,
+              wearScreenshots: screenshots.wear,
               featureGraphic: screenshots.featureGraphic || undefined,
               imageUploadTimeoutMs,
             });
@@ -534,7 +541,7 @@ export class GooglePlayService {
 
             for (const uploadResult of uploadResults) {
               console.error(
-                `[GooglePlay]   ✅ Images uploaded for ${uploadResult.language}: ${uploadResult.uploaded.phoneScreenshots} phone, ${uploadResult.uploaded.sevenInchScreenshots} 7-inch, ${uploadResult.uploaded.tenInchScreenshots} 10-inch, feature graphic ${uploadResult.uploaded.featureGraphic ? "yes" : "no"}`
+                `[GooglePlay]   ✅ Images uploaded for ${uploadResult.language}: ${uploadResult.uploaded.phoneScreenshots} phone, ${uploadResult.uploaded.sevenInchScreenshots} 7-inch, ${uploadResult.uploaded.tenInchScreenshots} 10-inch, ${uploadResult.uploaded.wearScreenshots} Wear OS, feature graphic ${uploadResult.uploaded.featureGraphic ? "yes" : "no"}`
               );
               uploadedLocales.push(uploadResult.language);
             }

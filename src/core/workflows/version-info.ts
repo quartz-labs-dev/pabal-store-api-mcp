@@ -25,6 +25,11 @@ export interface LatestVersionsResult {
     error?: string;
     skipped?: string;
   };
+  /** The app's macOS version; absent when the app has none. */
+  appStoreMac?: {
+    versionString: string;
+    state: string;
+  };
   googlePlay?: {
     found: boolean;
     versionName?: string;
@@ -88,6 +93,19 @@ export async function getLatestVersions(
           versionString: latest.versionString,
           state,
         };
+      }
+
+      const latestMac = await appStoreService.getLatestVersion(
+        bundleId,
+        undefined,
+        "MAC_OS"
+      );
+      if (latestMac.found) {
+        const state = latestMac.state?.toUpperCase() || "UNKNOWN";
+        messages.push(
+          `🖥️  App Store (macOS): ${latestMac.versionString} (${state})`
+        );
+        result.appStoreMac = { versionString: latestMac.versionString, state };
       }
     }
   }

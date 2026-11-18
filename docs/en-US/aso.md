@@ -141,6 +141,40 @@ Data is read from the push directory:
 
 ---
 
+## Mac App Store, Wear OS and Push Receipts
+
+**macOS (universal apps).** Name and subtitle are shared app info; the macOS
+version keeps its own description, keywords, promotional text and screenshots.
+Each App Store locale may carry a `macOS` block:
+
+```json
+"macOS": {
+  "description": "...",
+  "keywords": "...",
+  "promotionalText": "...",
+  "screenshots": { "mac": ["app-store/screenshots/en-US/mac-1.png"] }
+}
+```
+
+- `aso-push` writes the block to the latest macOS version and uploads
+  `screenshots.mac` as `APP_DESKTOP`. Only the fields present are written; a
+  locale without a block (or a block without screenshots) is left untouched.
+  The iPhone copy is never copied to the Mac.
+- A failure on the macOS version is reported per locale and does not fail or
+  auto-version the iOS push.
+- `aso-pull` fills the block from the latest macOS version and saves
+  `mac-N.png` (2880x1800) for the default locale.
+
+**Wear OS.** A Google Play locale's `screenshots.wear` (`wear-N.png`) uploads as
+`wearScreenshots`. Locales without a Wear OS set keep the images Play already
+has; nothing is filled in from another locale.
+
+**Push receipts.** After a successful push, `aso-push` writes
+`.aso/pushHistory/products/<slug>/<timestamp>.json`: per store, platform
+(`IOS`, `MAC_OS`, `ANDROID`) and locale, the text that was sent and SHA-256
+hashes of the screenshots in upload order. Fields that failed (e.g. name and
+subtitle outside a new version) are left out.
+
 ## Data Format
 
 ### App Store Data (`data.json`)

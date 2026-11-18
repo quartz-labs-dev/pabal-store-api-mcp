@@ -141,6 +141,36 @@ push 디렉토리에서 데이터를 읽습니다:
 
 ---
 
+## Mac App Store, Wear OS, 푸시 영수증
+
+**macOS(유니버설 앱).** 이름·부제는 앱 단위로 공유하고, macOS 버전은 설명·키워드·
+홍보 문구·스크린샷을 따로 가진다. App Store 로케일마다 `macOS` 블록을 둘 수 있다.
+
+```json
+"macOS": {
+  "description": "...",
+  "keywords": "...",
+  "promotionalText": "...",
+  "screenshots": { "mac": ["app-store/screenshots/en-US/mac-1.png"] }
+}
+```
+
+- `aso-push`는 블록을 최신 macOS 버전에 쓰고 `screenshots.mac`을 `APP_DESKTOP`으로
+  올린다. 있는 필드만 쓰고, 블록이 없는 로케일(스크린샷이 없는 블록)은 건드리지
+  않는다. iPhone 카피를 Mac에 복사하지 않는다.
+- macOS 버전에서 난 실패는 로케일별로 보고되고, iOS 푸시를 실패시키거나 새 버전을
+  만들지 않는다.
+- `aso-pull`은 최신 macOS 버전에서 블록을 채우고 기본 로케일의 `mac-N.png`
+  (2880x1800)를 저장한다.
+
+**Wear OS.** Google Play 로케일의 `screenshots.wear`(`wear-N.png`)는
+`wearScreenshots`로 올라간다. Wear OS 세트가 없는 로케일은 Play에 있던 이미지를
+그대로 두고, 다른 로케일 것으로 채우지 않는다.
+
+**푸시 영수증.** 푸시가 성공하면 `.aso/pushHistory/products/<slug>/<시각>.json`에
+스토어·플랫폼(`IOS`, `MAC_OS`, `ANDROID`)·로케일별로 보낸 문구와 업로드 순서대로의
+스크린샷 SHA-256 해시를 남긴다. 실패한 필드(새 버전 밖의 이름·부제 등)는 빠진다.
+
 ## 데이터 형식
 
 ### App Store 데이터 (`data.json`)

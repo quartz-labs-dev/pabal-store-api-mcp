@@ -1,3 +1,4 @@
+import type { MacPushSummary } from "./app-store-mac-push";
 import type { AppError } from "@/packages/common/errors/app-error";
 import type { RegisteredApp } from "@/packages/configs/secrets-config/registered-apps";
 
@@ -57,6 +58,8 @@ export type PushAsoResult =
       success: true;
       localesPushed: string[];
       failedFields?: PushFailedFields[];
+      /** macOS version result; absent when no locale carried Mac data. */
+      macOS?: MacPushSummary;
     }
   | {
       success: false;

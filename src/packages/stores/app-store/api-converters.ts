@@ -6,6 +6,7 @@
 
 import type {
   AppStoreAsoData,
+  AppStoreMacAsoData,
   AppStoreMultilingualAsoData,
   AppStoreReleaseNote,
   AppStoreScreenshots,
@@ -129,6 +130,23 @@ export function convertToAsoData(params: {
   };
 }
 
+/** The Mac-only fields of one macOS version localization. */
+export function convertToMacAsoData(
+  localization: AppStoreLocalization | null | undefined,
+  screenshots: AppStoreScreenshots
+): AppStoreMacAsoData {
+  const attributes = localization?.attributes;
+  return {
+    ...(attributes?.description ? { description: attributes.description } : {}),
+    ...(attributes?.keywords ? { keywords: attributes.keywords } : {}),
+    ...(attributes?.promotionalText
+      ? { promotionalText: attributes.promotionalText }
+      : {}),
+    ...(attributes?.whatsNew ? { whatsNew: attributes.whatsNew } : {}),
+    ...(screenshots.mac ? { screenshots: { mac: screenshots.mac } } : {}),
+  };
+}
+
 export function convertToMultilingualAsoData(
   locales: Record<string, AppStoreAsoData>,
   defaultLocale?: string
@@ -185,14 +203,16 @@ export function convertToReleaseNote(
 export function sortReleaseNotes(
   releaseNotes: AppStoreReleaseNote[]
 ): AppStoreReleaseNote[] {
-  const versionMap = new Map(
-    releaseNotes.map((note) => [note.versionString, note])
-  );
+  // iOS and macOS versions can share a version string, so a note is keyed by
+  // both or one platform's note silently replaces the other's.
+  const noteKey = (note: AppStoreReleaseNote): string =>
+    `${note.platform}:${note.versionString}`;
+  const versionMap = new Map(releaseNotes.map((note) => [noteKey(note), note]));
 
   const sortedVersions = sortVersions(
     releaseNotes.map((note) => ({
       type: "appStoreVersions" as const,
-      id: note.versionString,
+      id: noteKey(note),
       attributes: {
         versionString: note.versionString,
         platform: note.platform as unknown as "IOS" | "MAC_OS" | "TV_OS",
@@ -202,7 +222,7 @@ export function sortReleaseNotes(
   );
 
   return sortedVersions
-    .map((version) => versionMap.get(version.attributes?.versionString ?? ""))
+    .map((version) => versionMap.get(version.id))
     .filter(
       (note): note is AppStoreReleaseNote => !!note && !!note.versionString
     );

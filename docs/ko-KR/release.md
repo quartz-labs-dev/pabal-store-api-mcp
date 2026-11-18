@@ -237,6 +237,19 @@ again with the `whatsNew` parameter containing all translations.
 
 ---
 
+## macOS 버전
+
+유니버설 앱은 플랫폼마다 App Store 버전이 따로 있고, 버전 문자열과 릴리스 노트도
+따로다.
+
+- `release-check-versions`는 macOS 버전이 있으면 그 최신 버전도 보여준다.
+- `release-create`·`release-update-notes`에 `platform: "macos"`를 주면 Mac 버전을
+  다룬다(기본 `ios`). `macos`면 Google Play는 건너뛴다.
+- iOS로 `release-update-notes`를 부르면 macOS 버전도 노트를 기다리는지 알려준다.
+  iPhone 노트를 Mac 버전에 쓰지는 않는다.
+- `release-pull-notes`는 모든 플랫폼의 노트를 저장한다. 항목마다 `platform`이 있고,
+  같은 버전 문자열의 iOS·macOS 노트가 둘 다 남는다.
+
 ## 버전 상태
 
 ### App Store

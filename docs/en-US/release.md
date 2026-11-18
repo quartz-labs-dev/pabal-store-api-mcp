@@ -237,6 +237,20 @@ When partial translations are provided, the tool guides you through a translatio
 
 ---
 
+## macOS Versions
+
+A universal app has one App Store version per platform, each with its own
+version string and release notes.
+
+- `release-check-versions` also prints the latest macOS version when the app
+  has one.
+- `release-create` and `release-update-notes` take `platform: "macos"` to work
+  on the Mac version (default `ios`). With `macos`, Google Play is skipped.
+- `release-update-notes` for iOS reports when a macOS version is also waiting
+  for notes; it never writes iPhone notes to the Mac version.
+- `release-pull-notes` saves every platform's notes; each entry has `platform`,
+  and iOS and macOS notes for the same version string are both kept.
+
 ## Version States
 
 ### App Store

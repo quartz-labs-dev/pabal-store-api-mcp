@@ -232,12 +232,17 @@ export function isLocalAssetPath(assetPath: string): boolean {
   return !/^([a-z]+:)?\/\//i.test(trimmed);
 }
 
-export function resolveAppStoreImageUrl(templateUrl: string): string {
+/** Size an App Store image template; the default is the iPad portrait set. */
+export function resolveAppStoreImageUrl(
+  templateUrl: string,
+  { width, height }: { width: number; height: number } = {
+    width: 2048,
+    height: 2732,
+  }
+): string {
   if (!templateUrl.includes("{w}") && !templateUrl.includes("{h}")) {
     return templateUrl;
   }
-  const width = 2048;
-  const height = 2732;
   const format = "png";
   return templateUrl
     .replace("{w}", width.toString())

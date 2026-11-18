@@ -74,6 +74,21 @@ export interface AppStoreScreenshots {
   ipad105?: string[];
   ipad97?: string[];
   appleWatch?: string[];
+  /** APP_DESKTOP, on the macOS version only. */
+  mac?: string[];
+}
+
+/**
+ * A universal app's macOS version for one locale. Name and subtitle are shared
+ * app info and stay on the parent. A field that is absent is not written, so
+ * an app without Mac copy never gets its iPhone copy on the Mac version.
+ */
+export interface AppStoreMacAsoData {
+  description?: string;
+  keywords?: string;
+  promotionalText?: string;
+  whatsNew?: string;
+  screenshots?: Pick<AppStoreScreenshots, "mac">;
 }
 
 export interface AppStoreAsoData {
@@ -93,6 +108,8 @@ export interface AppStoreAsoData {
   bundleId: string;
   locale: string;
   whatsNew?: string;
+  /** macOS version copy and screenshots; absent for iOS-only apps. */
+  macOS?: AppStoreMacAsoData;
 }
 
 export interface AppStoreMultilingualAsoData {

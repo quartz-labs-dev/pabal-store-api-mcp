@@ -1001,6 +1001,7 @@ export class GooglePlayClient {
       phoneScreenshots = [],
       sevenInchScreenshots = [],
       tenInchScreenshots = [],
+      wearScreenshots = [],
       featureGraphic,
       imageUploadTimeoutMs,
     } = options;
@@ -1011,6 +1012,7 @@ export class GooglePlayClient {
         phoneScreenshots: 0,
         sevenInchScreenshots: 0,
         tenInchScreenshots: 0,
+        wearScreenshots: 0,
         featureGraphic: false,
       },
     };
@@ -1056,6 +1058,23 @@ export class GooglePlayClient {
         if (e.code !== 404) {
           console.error(
             `[GooglePlayClient] Warning: Failed to delete 10-inch screenshots: ${e.message}`
+          );
+        }
+      }
+    }
+
+    // Only a locale that has its own Wear OS set is replaced; every other
+    // locale keeps whatever Play already shows.
+    if (wearScreenshots.length > 0) {
+      console.error(
+        `[GooglePlayClient] Deleting existing Wear OS screenshots for ${language}...`
+      );
+      try {
+        await this.deleteAllImages(session, language, "wearScreenshots");
+      } catch (e: any) {
+        if (e.code !== 404) {
+          console.error(
+            `[GooglePlayClient] Warning: Failed to delete Wear OS screenshots: ${e.message}`
           );
         }
       }
@@ -1137,6 +1156,27 @@ export class GooglePlayClient {
       );
       console.error(`[GooglePlayClient]   ✅ Uploaded ${fileName}`);
       result.uploaded.tenInchScreenshots++;
+    }
+
+    for (let i = 0; i < wearScreenshots.length; i++) {
+      const imagePath = wearScreenshots[i];
+      if (!existsSync(imagePath)) {
+        console.error(
+          `[GooglePlayClient] Warning: Wear OS screenshot not found: ${imagePath}`
+        );
+        continue;
+      }
+      const imageBuffer = readFileSync(imagePath);
+      const fileName = imagePath.split("/").pop() || `wear-${i + 1}.png`;
+      await this.uploadImageWithOptionalTimeout(
+        session,
+        language,
+        "wearScreenshots",
+        imageBuffer,
+        imageUploadTimeoutMs
+      );
+      console.error(`[GooglePlayClient]   ✅ Uploaded ${fileName}`);
+      result.uploaded.wearScreenshots++;
     }
 
     if (featureGraphic && existsSync(featureGraphic)) {

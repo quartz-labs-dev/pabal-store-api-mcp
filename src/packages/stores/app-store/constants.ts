@@ -8,7 +8,20 @@ import type { AppStoreScreenshots } from "@/packages/configs/aso-config/types";
 
 export const APP_STORE_API_BASE_URL =
   "https://api.appstoreconnect.apple.com/v1";
-export const APP_STORE_PLATFORM = "IOS";
+/** App Store platforms this server reads and writes. */
+export type AppStorePlatform = "IOS" | "MAC_OS";
+export const APP_STORE_PLATFORM: AppStorePlatform = "IOS";
+export const APP_STORE_PLATFORMS: readonly AppStorePlatform[] = [
+  "IOS",
+  "MAC_OS",
+];
+
+/** Tool-facing platform names, as the tools' `platform` input takes them. */
+export type AppStorePlatformInput = "ios" | "macos";
+
+export const toAppStorePlatform = (
+  platform: AppStorePlatformInput | undefined
+): AppStorePlatform => (platform === "macos" ? "MAC_OS" : "IOS");
 export const DEFAULT_APP_LIST_LIMIT = 200;
 export const DEFAULT_VERSIONS_FETCH_LIMIT = 10;
 
@@ -25,6 +38,12 @@ export const SCREENSHOT_TYPE_MAP: Record<string, keyof AppStoreScreenshots> = {
   IPAD_97: "ipad97",
   APPLE_WATCH_SERIES_4: "appleWatch",
   APPLE_WATCH_SERIES_3: "appleWatch",
+  APP_WATCH_ULTRA: "appleWatch",
+  APP_WATCH_SERIES_10: "appleWatch",
+  APP_WATCH_SERIES_7: "appleWatch",
+  APP_WATCH_SERIES_4: "appleWatch",
+  APP_WATCH_SERIES_3: "appleWatch",
+  APP_DESKTOP: "mac",
   APP_IPHONE_67: "iphone65",
   APP_IPHONE_65: "iphone65",
   APP_IPHONE_61: "iphone61",

@@ -143,6 +143,8 @@ export interface BatchUploadScreenshotsOptions {
   phoneScreenshots?: string[];
   sevenInchScreenshots?: string[];
   tenInchScreenshots?: string[];
+  /** Wear OS set; empty leaves the locale's Play Wear images untouched. */
+  wearScreenshots?: string[];
   featureGraphic?: string;
   imageUploadTimeoutMs?: number;
 }
@@ -157,6 +159,7 @@ export interface BatchUploadScreenshotsResult {
     phoneScreenshots: number;
     sevenInchScreenshots: number;
     tenInchScreenshots: number;
+    wearScreenshots: number;
     featureGraphic: boolean;
   };
 }

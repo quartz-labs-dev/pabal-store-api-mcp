@@ -4,6 +4,10 @@ import { AppResolutionService } from "@/core/services/app-resolution-service";
 import { AppStoreService } from "@/core/services/app-store-service";
 import { GooglePlayService } from "@/core/services/google-play-service";
 import { getLatestVersions } from "@/core/workflows/version-info";
+import {
+  type AppStorePlatformInput,
+  toAppStorePlatform,
+} from "@/packages/stores/app-store/constants";
 
 const appStoreService = new AppStoreService();
 const googlePlayService = new GooglePlayService();
@@ -16,10 +20,16 @@ interface AsoCreateVersionOptions {
   version?: string; // Optional: if not provided, will check latest versions and prompt
   store?: StoreType;
   versionCodes?: number[]; // For Google Play
+  platform?: AppStorePlatformInput;
 }
 
 export async function handleAsoCreateVersion(options: AsoCreateVersionOptions) {
-  const { app, version, store = "both", versionCodes } = options;
+  const { app, version, versionCodes, platform } = options;
+  // A Mac version has no Google Play counterpart.
+  const store = platform === "macos" ? "appStore" : (options.store ?? "both");
+  const appStorePlatform = toAppStorePlatform(platform);
+  const appStoreLabel =
+    appStorePlatform === "MAC_OS" ? "App Store (macOS)" : "App Store";
   let { packageName, bundleId } = options;
 
   const resolved = appResolutionService.resolve({
@@ -110,16 +120,18 @@ export async function handleAsoCreateVersion(options: AsoCreateVersionOptions) {
     } else {
       const createResult = await appStoreService.createVersion(
         bundleId,
-        version
+        version,
+        undefined,
+        appStorePlatform
       );
       if (!createResult.success) {
         results.push(
-          `❌ App Store version creation failed: ${createResult.error.message}`
+          `❌ ${appStoreLabel} version creation failed: ${createResult.error.message}`
         );
       } else {
         const state = createResult.data.state?.toUpperCase() || "UNKNOWN";
         results.push(
-          `✅ App Store version ${createResult.data.versionString} created (${state})`
+          `✅ ${appStoreLabel} version ${createResult.data.versionString} created (${state})`
         );
       }
     }

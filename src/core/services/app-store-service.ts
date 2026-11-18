@@ -3,6 +3,7 @@ import { ERROR_CODES } from "@/packages/common/errors/error-codes";
 import { HTTP_STATUS } from "@/packages/common/errors/status-codes";
 import type {
   AsoData,
+  AppStoreScreenshots,
   AppStoreMultilingualAsoData,
   AppStoreReleaseNote,
 } from "@/packages/configs/aso-config/types";
@@ -32,6 +33,11 @@ import {
   type CreatedAppStoreVersion,
   type VerifyAuthResult,
 } from "./types";
+import { pushMacAsoForLocales } from "./app-store-mac-push";
+import {
+  APP_STORE_PLATFORM,
+  type AppStorePlatform,
+} from "@/packages/stores/app-store/constants";
 
 interface AppStoreAppInfo {
   appId?: string;
@@ -94,6 +100,40 @@ export function resolveAppStoreLocales(
       (locale) => !allLocales.includes(locale)
     ),
   };
+}
+
+interface AppStoreScreenshotUpload {
+  path: string;
+  displayType: string;
+  filename: string;
+}
+
+export function resolveAppStoreScreenshotUploads(
+  screenshotsBaseDir: string,
+  screenshots: AppStoreScreenshots
+): AppStoreScreenshotUpload[] {
+  const uploads: AppStoreScreenshotUpload[] = [];
+  const appendUploads = (
+    relativePaths: string[] | undefined,
+    displayType: string
+  ): void => {
+    for (const relativePath of relativePaths ?? []) {
+      uploads.push({
+        path: `${screenshotsBaseDir}/${relativePath}`,
+        displayType,
+        filename: relativePath.split("/").pop() || relativePath,
+      });
+    }
+  };
+
+  appendUploads(screenshots.iphone65, APP_STORE_DEVICE_TYPES.iphone65);
+  appendUploads(
+    screenshots.ipad13 ?? screenshots.ipadPro129,
+    APP_STORE_DEVICE_TYPES.ipad13
+  );
+  appendUploads(screenshots.appleWatch, APP_STORE_DEVICE_TYPES.appleWatch);
+
+  return uploads;
 }
 
 /**
@@ -175,12 +215,13 @@ export class AppStoreService {
 
   async getLatestVersion(
     bundleId: string,
-    existingClient?: AppStoreClient
+    existingClient?: AppStoreClient,
+    platform: AppStorePlatform = APP_STORE_PLATFORM
   ): Promise<MaybeResult<AppStoreVersionInfo>> {
     try {
       const client = this.getClientOrThrow(bundleId, existingClient);
 
-      const latestVersion = await client.getLatestVersion();
+      const latestVersion = await client.getLatestVersion(platform);
       if (!latestVersion) {
         return { found: false };
       }
@@ -210,7 +251,8 @@ export class AppStoreService {
     bundleId: string,
     releaseNotes: Record<string, string>,
     versionId?: string,
-    supportedLocales?: string[]
+    supportedLocales?: string[],
+    platform: AppStorePlatform = APP_STORE_PLATFORM
   ): Promise<ServiceResult<UpdatedReleaseNotesResult>> {
     try {
       const client = this.getClientOrThrow(bundleId);
@@ -218,7 +260,7 @@ export class AppStoreService {
       // Determine target versionId
       let targetVersionId = versionId;
       if (!targetVersionId) {
-        const versions = await client.getAllVersions();
+        const versions = await client.getAllVersions(50, platform);
         const editableVersion = versions.find(
           (v) => v.attributes?.appStoreState === "PREPARE_FOR_SUBMISSION"
         );
@@ -226,7 +268,7 @@ export class AppStoreService {
           return serviceFailure(
             AppError.notFound(
               ERROR_CODES.APP_STORE_VERSION_NOT_EDITABLE,
-              "No editable version found for release notes update"
+              `No editable ${platform} version found for release notes update`
             )
           );
         }
@@ -292,12 +334,14 @@ export class AppStoreService {
     }
   }
 
+  /** Release notes of every platform; `platform` narrows to one. */
   async pullReleaseNotes(
-    bundleId: string
+    bundleId: string,
+    platform?: AppStorePlatform
   ): Promise<ServiceResult<AppStoreReleaseNote[]>> {
     try {
       const client = this.getClientOrThrow(bundleId);
-      const releaseNotes = await client.pullReleaseNotes();
+      const releaseNotes = await client.pullReleaseNotes(platform);
       return { success: true, data: releaseNotes };
     } catch (error) {
       return serviceFailure(
@@ -314,13 +358,17 @@ export class AppStoreService {
   async createVersion(
     bundleId: string,
     versionString: string,
-    autoIncrement?: boolean
+    autoIncrement?: boolean,
+    platform: AppStorePlatform = APP_STORE_PLATFORM
   ): Promise<ServiceResult<CreatedAppStoreVersion>> {
     try {
       const client = this.getClientOrThrow(bundleId);
       const version = autoIncrement
-        ? await client.createNewVersionWithAutoIncrement(versionString)
-        : await client.createNewVersion(versionString);
+        ? await client.createNewVersionWithAutoIncrement(
+            versionString,
+            platform
+          )
+        : await client.createNewVersion(versionString, platform);
 
       return {
         success: true,
@@ -435,14 +483,13 @@ export class AppStoreService {
             const localeData = appStoreData.locales[locale];
 
             // Check if screenshots are defined in aso-data.json
-            const hasScreenshotsInJson =
-              localeData?.screenshots &&
-              ((localeData.screenshots.iphone65 &&
-                localeData.screenshots.iphone65.length > 0) ||
-                (localeData.screenshots.ipad13 &&
-                  localeData.screenshots.ipad13.length > 0) ||
-                (localeData.screenshots.ipadPro129 &&
-                  localeData.screenshots.ipadPro129.length > 0));
+            const jsonScreenshotsToUpload = localeData?.screenshots
+              ? resolveAppStoreScreenshotUploads(
+                  screenshotsBaseDir,
+                  localeData.screenshots
+                )
+              : [];
+            const hasScreenshotsInJson = jsonScreenshotsToUpload.length > 0;
 
             let screenshotsToUpload: Array<{
               path: string;
@@ -451,35 +498,10 @@ export class AppStoreService {
             }> = [];
 
             if (hasScreenshotsInJson) {
-              // Use screenshots from aso-data.json (relative paths)
               console.error(
                 `[AppStore]   📋 Using screenshots from aso-data.json for ${locale}`
               );
-              const relativePaths = localeData.screenshots;
-
-              // Map iphone65 screenshots
-              if (relativePaths.iphone65 && relativePaths.iphone65.length > 0) {
-                for (const relPath of relativePaths.iphone65) {
-                  screenshotsToUpload.push({
-                    path: `${screenshotsBaseDir}/${relPath}`,
-                    displayType: APP_STORE_DEVICE_TYPES.iphone65,
-                    filename: relPath.split("/").pop() || relPath,
-                  });
-                }
-              }
-
-              // Map 13" iPad screenshots. ipadPro129 is kept as a legacy alias.
-              const ipad13Paths =
-                relativePaths.ipad13 ?? relativePaths.ipadPro129 ?? [];
-              if (ipad13Paths.length > 0) {
-                for (const relPath of ipad13Paths) {
-                  screenshotsToUpload.push({
-                    path: `${screenshotsBaseDir}/${relPath}`,
-                    displayType: APP_STORE_DEVICE_TYPES.ipad13,
-                    filename: relPath.split("/").pop() || relPath,
-                  });
-                }
-              }
+              screenshotsToUpload = jsonScreenshotsToUpload;
             } else {
               // Fallback: Parse from file system (backward compatibility)
               const screenshotsFsDir = `${screenshotsBaseDir}/app-store/screenshots`;
@@ -584,6 +606,17 @@ export class AppStoreService {
         }
       }
 
+      const macOS = await pushMacAsoForLocales({
+        client,
+        locales: appStoreData.locales,
+        localesToPush,
+        uploadImages: Boolean(uploadImages && slug),
+        screenshotsBaseDir: slug
+          ? `${getAsoPushDir()}/products/${slug}/store`
+          : undefined,
+        imageUploadTimeoutMs,
+      });
+
       try {
         const updated = updateRegisteredLocales(
           ensuredBundleId,
@@ -610,12 +643,14 @@ export class AppStoreService {
           success: true,
           localesPushed: localesToPush,
           failedFields: failedFieldsList,
+          ...(macOS ? { macOS } : {}),
         };
       }
 
       return {
         success: true,
         localesPushed: localesToPush,
+        ...(macOS ? { macOS } : {}),
       };
     } catch (error) {
       const wrapped = AppError.wrap(

@@ -34,6 +34,7 @@ import {
 import type { Platform } from "appstore-connect-sdk/openapi";
 import type {
   AppStoreAsoData,
+  AppStoreMacAsoData,
   AppStoreMultilingualAsoData,
   AppStoreReleaseNote,
 } from "@/packages/configs/aso-config/types";
@@ -48,10 +49,13 @@ import {
   selectEnglishAppName,
   sortReleaseNotes,
   sortVersions,
+  convertToMacAsoData,
 } from "./api-converters";
 import {
   APP_STORE_API_BASE_URL,
   APP_STORE_PLATFORM,
+  APP_STORE_PLATFORMS,
+  type AppStorePlatform,
   DEFAULT_APP_LIST_LIMIT,
   DEFAULT_VERSIONS_FETCH_LIMIT,
 } from "./constants";
@@ -157,8 +161,9 @@ export class AppStoreClient {
 
   private async checkAppReleased(appId: string): Promise<boolean> {
     try {
+      // Released on any platform: a Mac-only app is still a released app.
       const response = await this.listAppStoreVersions(appId, {
-        platform: APP_STORE_PLATFORM,
+        platform: "ALL",
         state: "READY_FOR_SALE",
         limit: 1,
       });
@@ -446,20 +451,110 @@ export class AppStoreClient {
     return failedFields.length > 0 ? { failedFields } : {};
   }
 
-  async getAllVersions(limit = 50): Promise<AppStoreVersion[]> {
+  /**
+   * The latest macOS version's Mac-only copy and Mac screenshots per locale,
+   * or null when the app has no macOS version.
+   */
+  async pullMacAsoData(): Promise<Record<string, AppStoreMacAsoData> | null> {
+    const version = await this.getLatestVersion("MAC_OS");
+    if (!version) return null;
+
+    const localizationsResponse = await this.listAppStoreVersionLocalizations(
+      version.id
+    );
+
+    const locales: Record<string, AppStoreMacAsoData> = {};
+    for (const localization of localizationsResponse.data || []) {
+      const locale = localization.attributes?.locale;
+      if (!locale) continue;
+
+      const detailedLocalization =
+        (await this.getAppStoreVersionLocalization(localization.id)).data ??
+        null;
+      const screenshots = await fetchScreenshotsForLocalization(
+        localization.id,
+        (localizationId) => this.listScreenshotSets(localizationId),
+        (setId) => this.listScreenshots(setId)
+      );
+
+      locales[locale] = convertToMacAsoData(detailedLocalization, screenshots);
+    }
+
+    return locales;
+  }
+
+  /**
+   * Writes Mac copy to a macOS version's localization. Only fields present in
+   * `data` are sent; returns the fields written.
+   */
+  async pushMacAsoData(
+    versionId: string,
+    locale: string,
+    data: Pick<
+      AppStoreMacAsoData,
+      "description" | "keywords" | "promotionalText"
+    >
+  ): Promise<string[]> {
+    const attributes = Object.fromEntries(
+      Object.entries({
+        description: data.description,
+        keywords: data.keywords,
+        promotionalText: data.promotionalText,
+      }).filter(([, value]) => typeof value === "string")
+    ) as Record<string, string>;
+    const fields = Object.keys(attributes);
+    if (fields.length === 0) return fields;
+
+    const localizationsResponse = await this.listAppStoreVersionLocalizations(
+      versionId,
+      locale
+    );
+    const localization = localizationsResponse.data?.[0];
+    if (localization) {
+      await this.updateAppStoreVersionLocalization(localization.id, attributes);
+    } else {
+      await this.createAppStoreVersionLocalization(
+        versionId,
+        locale,
+        attributes
+      );
+    }
+
+    return fields;
+  }
+
+  async getAllVersions(
+    limit = 50,
+    platform: AppStorePlatform = APP_STORE_PLATFORM
+  ): Promise<AppStoreVersion[]> {
     const appId = await this.findAppId();
 
     const response = await this.listAppStoreVersions(appId, {
-      platform: APP_STORE_PLATFORM,
+      platform,
       limit,
     });
 
     return sortVersions(response.data || []);
   }
 
-  async getLatestVersion(): Promise<AppStoreVersion | null> {
-    const versions = await this.getAllVersions();
+  async getLatestVersion(
+    platform: AppStorePlatform = APP_STORE_PLATFORM
+  ): Promise<AppStoreVersion | null> {
+    const versions = await this.getAllVersions(50, platform);
     return versions[0] || null;
+  }
+
+  /** Platforms that have at least one App Store version for this app. */
+  async listVersionPlatforms(): Promise<AppStorePlatform[]> {
+    const appId = await this.findAppId();
+    const response = await this.listAppStoreVersions(appId, {
+      platform: "ALL",
+      limit: 50,
+    });
+    const found = new Set(
+      (response.data || []).map((version) => version.attributes?.platform)
+    );
+    return APP_STORE_PLATFORMS.filter((platform) => found.has(platform));
   }
 
   incrementVersion(versionString: string): string {
@@ -469,11 +564,14 @@ export class AppStoreClient {
     return parts.join(".");
   }
 
-  async createNewVersion(versionString: string): Promise<AppStoreVersion> {
+  async createNewVersion(
+    versionString: string,
+    platform: AppStorePlatform = APP_STORE_PLATFORM
+  ): Promise<AppStoreVersion> {
     const appId = await this.findAppId();
 
     const versionsResponse = await this.listAppStoreVersions(appId, {
-      platform: APP_STORE_PLATFORM,
+      platform,
       limit: 50,
     });
 
@@ -489,22 +587,23 @@ export class AppStoreClient {
     const createResponse = await this.createAppStoreVersion(
       appId,
       versionString,
-      APP_STORE_PLATFORM
+      platform
     );
 
-    console.error(`✅ Created new version: ${versionString}`);
+    console.error(`✅ Created new ${platform} version: ${versionString}`);
     return createResponse.data;
   }
 
   async createNewVersionWithAutoIncrement(
-    baseVersion?: string
+    baseVersion?: string,
+    platform: AppStorePlatform = APP_STORE_PLATFORM
   ): Promise<AppStoreVersion> {
     let newVersionString: string;
 
     if (baseVersion) {
       newVersionString = this.incrementVersion(baseVersion);
     } else {
-      const latestVersion = await this.getLatestVersion();
+      const latestVersion = await this.getLatestVersion(platform);
       if (!latestVersion) {
         newVersionString = "1.0.0";
         console.error(
@@ -517,7 +616,7 @@ export class AppStoreClient {
       }
     }
 
-    return this.createNewVersion(newVersionString);
+    return this.createNewVersion(newVersionString, platform);
   }
 
   async updateWhatsNew(options: {
@@ -546,11 +645,14 @@ export class AppStoreClient {
     console.error(`✅ Updated What's New for ${locale}`);
   }
 
-  async pullReleaseNotes(): Promise<AppStoreReleaseNote[]> {
+  /** Release notes of every version; `platform` narrows to one platform. */
+  async pullReleaseNotes(
+    platform?: AppStorePlatform
+  ): Promise<AppStoreReleaseNote[]> {
     const appId = await this.findAppId();
 
     const versionsResponse = await this.listAppStoreVersions(appId, {
-      platform: APP_STORE_PLATFORM,
+      platform: platform ?? "ALL",
       limit: 50,
     });
 
@@ -688,7 +790,12 @@ export class AppStoreClient {
 
   private async listAppStoreVersions(
     appId: string,
-    options: { platform?: string; state?: string; limit?: number } = {}
+    options: {
+      /** "ALL" lists every platform's versions. */
+      platform?: AppStorePlatform | "ALL";
+      state?: string;
+      limit?: number;
+    } = {}
   ): Promise<ApiResponse<AppStoreVersion[]>> {
     const {
       platform = APP_STORE_PLATFORM,
@@ -701,9 +808,12 @@ export class AppStoreClient {
     try {
       return await appsApi.appsAppStoreVersionsGetToManyRelated({
         id: appId,
-        filterPlatform: [
-          platform as AppsAppStoreVersionsGetToManyRelatedFilterPlatformEnum,
-        ],
+        filterPlatform:
+          platform === "ALL"
+            ? undefined
+            : [
+                platform as AppsAppStoreVersionsGetToManyRelatedFilterPlatformEnum,
+              ],
         filterAppStoreState: state
           ? [
               state as AppsAppStoreVersionsGetToManyRelatedFilterAppStoreStateEnum,
@@ -885,15 +995,21 @@ export class AppStoreClient {
     screenshotDisplayType: string;
     locale: string;
     imageUploadTimeoutMs?: number;
+    platform?: AppStorePlatform;
   }): Promise<void> {
-    const { imagePath, screenshotDisplayType, locale, imageUploadTimeoutMs } =
-      options;
+    const {
+      imagePath,
+      screenshotDisplayType,
+      locale,
+      imageUploadTimeoutMs,
+      platform = APP_STORE_PLATFORM,
+    } = options;
 
     try {
       // Get app and version info
       const appId = await this.findAppId();
       const versionsResponse = await this.listAppStoreVersions(appId, {
-        platform: APP_STORE_PLATFORM,
+        platform,
         limit: DEFAULT_VERSIONS_FETCH_LIMIT,
       });
       const version = sortVersions(versionsResponse.data || [])[0];
@@ -1400,12 +1516,19 @@ export class AppStoreClient {
       filename: string;
     }>;
     imageUploadTimeoutMs?: number;
+    /** The version the sets belong to: APP_DESKTOP sets live on MAC_OS. */
+    platform?: AppStorePlatform;
   }): Promise<{
     uploaded: number;
     deleted: number;
     failed: number;
   }> {
-    const { locale, screenshots, imageUploadTimeoutMs } = options;
+    const {
+      locale,
+      screenshots,
+      imageUploadTimeoutMs,
+      platform = APP_STORE_PLATFORM,
+    } = options;
 
     const result = { uploaded: 0, deleted: 0, failed: 0 };
 
@@ -1417,7 +1540,7 @@ export class AppStoreClient {
       // Get app and version info
       const appId = await this.findAppId();
       const versionsResponse = await this.listAppStoreVersions(appId, {
-        platform: APP_STORE_PLATFORM,
+        platform,
         limit: DEFAULT_VERSIONS_FETCH_LIMIT,
       });
       const version = sortVersions(versionsResponse.data || [])[0];

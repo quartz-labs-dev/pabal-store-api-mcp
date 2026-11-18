@@ -156,7 +156,7 @@ export async function handleAsoPullReleaseNotes(
         console.error(`[MCP]     Total versions: ${notesResult.data.length}`);
         for (const rn of notesResult.data) {
           console.error(
-            `[MCP]     Version ${rn.versionString}: ${
+            `[MCP]     ${rn.platform} ${rn.versionString}: ${
               Object.keys(rn.releaseNotes).length
             } locales`
           );

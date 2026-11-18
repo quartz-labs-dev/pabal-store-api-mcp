@@ -21,6 +21,7 @@ export const APP_STORE_DEVICE_TYPES = {
   ipadPro11: "APP_IPAD_PRO_11",
   ipad105: "APP_IPAD_105",
   ipad97: "APP_IPAD_97",
+  appleWatch: "APP_WATCH_SERIES_10",
 } as const;
 
 export type AppStoreDeviceType = keyof typeof APP_STORE_DEVICE_TYPES;
@@ -164,6 +165,7 @@ export interface GooglePlayScreenshotFiles {
   phone: string[];
   tablet7: string[];
   tablet10: string[];
+  wear: string[];
   featureGraphic: string | null;
 }
 
@@ -192,6 +194,9 @@ export function parseGooglePlayScreenshots(
   const tablet7Files = files.filter(
     (f) => f.startsWith("tablet7-") && f.endsWith(".png")
   );
+  const wearFiles = files.filter(
+    (f) => f.startsWith("wear-") && f.endsWith(".png")
+  );
   const tablet10Files = files.filter(
     (f) => f.startsWith("tablet10-") && f.endsWith(".png")
   );
@@ -204,6 +209,9 @@ export function parseGooglePlayScreenshots(
       (f) => `${localeDir}/${f}`
     ),
     tablet10: sortByNumericOrder(tablet10Files, "tablet10-").map(
+      (f) => `${localeDir}/${f}`
+    ),
+    wear: sortByNumericOrder(wearFiles, "wear-").map(
       (f) => `${localeDir}/${f}`
     ),
     featureGraphic: files.includes("feature-graphic.png")

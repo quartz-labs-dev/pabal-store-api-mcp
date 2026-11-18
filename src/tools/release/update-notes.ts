@@ -14,6 +14,10 @@ import { AppResolutionService } from "@/core/services/app-resolution-service";
 import { AppStoreService } from "@/core/services/app-store-service";
 import { GooglePlayService } from "@/core/services/google-play-service";
 import { formatReleaseNotesUpdate } from "@/core/helpers/formatters";
+import {
+  type AppStorePlatformInput,
+  toAppStorePlatform,
+} from "@/packages/stores/app-store/constants";
 
 const appStoreService = new AppStoreService();
 const googlePlayService = new GooglePlayService();
@@ -28,6 +32,7 @@ interface UpdateNotesOptions {
   whatsNew?: Record<string, string>;
   text?: string; // Source text to translate
   sourceLocale?: string; // Source locale (default: "en-US")
+  platform?: AppStorePlatformInput;
 }
 
 export async function handleUpdateNotes(options: UpdateNotesOptions) {
@@ -37,8 +42,13 @@ export async function handleUpdateNotes(options: UpdateNotesOptions) {
     whatsNew,
     text,
     sourceLocale = "en-US",
-    store = "both",
+    platform,
   } = options;
+  // Mac notes are written for the Mac version and never reach Google Play.
+  const store = platform === "macos" ? "appStore" : (options.store ?? "both");
+  const appStorePlatform = toAppStorePlatform(platform);
+  const appStoreLabel =
+    appStorePlatform === "MAC_OS" ? "App Store (macOS)" : "App Store";
   let { bundleId, packageName } = options;
 
   const { loadConfig } =
@@ -572,20 +582,34 @@ Note: App Store and Google Play may use different locale formats (e.g., "ko" vs 
         bundleId,
         appStoreTranslations,
         versionId,
-        registeredApp.appStore?.supportedLocales
+        registeredApp.appStore?.supportedLocales,
+        appStorePlatform
       );
 
       if (!updateResult.success) {
         appStoreResults.push(
-          `❌ App Store release notes update failed: ${updateResult.error.message}`
+          `❌ ${appStoreLabel} release notes update failed: ${updateResult.error.message}`
         );
       } else {
         console.error(
           `[MCP]     ✅ Updated ${updateResult.data.updated.length} locales`
         );
         appStoreResults.push(
-          ...formatReleaseNotesUpdate("App Store", updateResult.data)
+          ...formatReleaseNotesUpdate(appStoreLabel, updateResult.data)
         );
+      }
+
+      if (appStorePlatform === "IOS" && !versionId) {
+        const mac = await appStoreService.getLatestVersion(
+          bundleId,
+          undefined,
+          "MAC_OS"
+        );
+        if (mac.found && mac.state === "PREPARE_FOR_SUBMISSION") {
+          appStoreResults.push(
+            `ℹ️  macOS ${mac.versionString} is also waiting for release notes. These notes were not written to it; call again with platform: "macos" and the Mac notes.`
+          );
+        }
       }
     }
   }

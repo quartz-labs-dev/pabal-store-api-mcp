@@ -1,4 +1,9 @@
-import type { AsoData, StoreType } from "@/packages/configs/aso-config/types";
+import type {
+  AppStoreMacAsoData,
+  AppStoreMultilingualAsoData,
+  AsoData,
+  StoreType,
+} from "@/packages/configs/aso-config/types";
 import {
   isGooglePlayMultilingual,
   isAppStoreMultilingual,
@@ -14,6 +19,9 @@ import {
   getScreenshotFilePath,
 } from "@/packages/configs/aso-config/utils";
 import { getStoreTargets } from "@/packages/configs/aso-config/store";
+
+/** Mac App Store screenshots are pulled at the 16:10 size they are rendered at. */
+const MAC_SCREENSHOT_SIZE = { width: 2880, height: 1800 };
 import { loadConfig } from "@/packages/configs/secrets-config/config";
 import { updateAppSupportedLocales } from "@/packages/configs/secrets-config/registered-apps";
 import { AppStoreService } from "@/core/services/app-store-service";
@@ -133,7 +141,12 @@ async function downloadScreenshotsToAso(
         targetLocale
       );
 
-      const screenshotTypes = ["iphone65", "iphone61", "ipadPro129"] as const;
+      const screenshotTypes = [
+        "iphone65",
+        "iphone61",
+        "ipadPro129",
+        "appleWatch",
+      ] as const;
 
       for (const type of screenshotTypes) {
         const screenshots = localeData.screenshots[type];
@@ -168,9 +181,56 @@ async function downloadScreenshotsToAso(
           }
         }
       }
+
+      const macScreenshots = localeData.macOS?.screenshots?.mac ?? [];
+      for (let i = 0; i < macScreenshots.length; i++) {
+        const outputPath = getScreenshotFilePath(
+          screenshotDir,
+          `mac-${i + 1}.png`
+        );
+        try {
+          await downloadImage(
+            resolveAppStoreImageUrl(macScreenshots[i], MAC_SCREENSHOT_SIZE),
+            outputPath
+          );
+          console.error(`[MCP]     ✅ mac-${i + 1}.png`);
+        } catch (error) {
+          console.error(
+            `[MCP]     ❌ Failed to handle Mac screenshot: ${
+              error instanceof Error ? error.message : String(error)
+            }`
+          );
+        }
+      }
     }
   }
 }
+
+/**
+ * Puts each macOS locale onto the matching App Store locale. A macOS-only
+ * locale has no iOS entry to hang on and is reported instead of invented.
+ */
+export const mergeMacAsoData = (
+  data: AppStoreMultilingualAsoData,
+  macLocales: Record<string, AppStoreMacAsoData>
+): string[] => {
+  const unmatched: string[] = [];
+  for (const [locale, macOS] of Object.entries(macLocales)) {
+    if (Object.keys(macOS).length === 0) continue;
+    const localeData = data.locales[locale];
+    if (!localeData) {
+      unmatched.push(locale);
+      continue;
+    }
+    localeData.macOS = macOS;
+  }
+  if (unmatched.length > 0) {
+    console.error(
+      `[MCP]   ⚠️  macOS locales without an iOS locale: ${unmatched.join(", ")}`
+    );
+  }
+  return unmatched;
+};
 
 export async function handleAsoPull(options: AsoPullOptions) {
   const { app, store, dryRun = false } = options;
@@ -311,6 +371,13 @@ export async function handleAsoPull(options: AsoPullOptions) {
         try {
           console.error(`[MCP]   📥 Fetching from App Store...`);
           const data = await clientResult.data.pullAllLocalesAsoData();
+          const macLocales = await clientResult.data.pullMacAsoData();
+          if (macLocales) {
+            mergeMacAsoData(data, macLocales);
+            console.error(
+              `[MCP]   ✅ macOS data fetched (${Object.keys(macLocales).length} locales)`
+            );
+          }
           syncedData.appStore = data;
           console.error(`[MCP]   ✅ App Store data fetched`);
 

@@ -1,3 +1,4 @@
+import type { MacPushSummary } from "@/core/services/app-store-mac-push";
 import type {
   PushAsoResult,
   PushFailedFields,
@@ -20,7 +21,30 @@ function formatFailedFields(failedFields: PushFailedFields[]): string {
     .join("\n");
 }
 
+const formatMacSummary = (macOS: MacPushSummary): string => {
+  if (macOS.noMacVersion) {
+    return "⏭️  macOS: Mac data found but the app has no macOS version";
+  }
+  const icon = macOS.failed.length > 0 ? "⚠️" : "✅";
+  const version = macOS.versionString ? ` ${macOS.versionString}` : "";
+  const lines = [
+    `${icon} macOS${version}: ${macOS.pushed.length} locales pushed`,
+    ...macOS.failed.map((fail) => `   • ${fail.locale}: ${fail.error}`),
+  ];
+  return lines.join("\n");
+};
+
 export function formatPushResult(
+  storeLabel: "App Store" | "Google Play",
+  result: PushAsoResult
+): string {
+  const base = formatPushResultBase(storeLabel, result);
+  return result.success && result.macOS
+    ? `${base}\n${formatMacSummary(result.macOS)}`
+    : base;
+}
+
+function formatPushResultBase(
   storeLabel: "App Store" | "Google Play",
   result: PushAsoResult
 ): string {
@@ -42,7 +66,7 @@ export function formatPushResult(
 }
 
 export const formatReleaseNotesUpdate = (
-  storeLabel: "App Store" | "Google Play",
+  storeLabel: "App Store" | "App Store (macOS)" | "Google Play",
   result: UpdatedReleaseNotesResult
 ): string[] => {
   const lines: string[] = [];

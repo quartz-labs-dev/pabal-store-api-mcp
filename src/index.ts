@@ -44,6 +44,12 @@ const server = new McpServer(
 // ============================================================================
 
 const storeSchema = z.enum(["appStore", "googlePlay", "both"]).optional();
+const appStorePlatformSchema = z
+  .enum(["ios", "macos"])
+  .optional()
+  .describe(
+    "App Store platform (default: ios). macos targets the Mac version of a universal app and skips Google Play."
+  );
 
 // ============================================================================
 // Tool Registration Info (for documentation)
@@ -467,6 +473,7 @@ registerToolWithInfo(
           "Version string to create (e.g., 1.2.0). If not provided, will check and display latest versions."
         ),
       store: storeSchema.describe("Target store (default: both)"),
+      platform: appStorePlatformSchema,
       versionCodes: z
         .array(z.number())
         .optional()
@@ -508,6 +515,7 @@ registerToolWithInfo(
       packageName: z.string().optional().describe("Google Play package name"),
       bundleId: z.string().optional().describe("App Store bundle ID"),
       store: storeSchema.describe("Target store (default: both)"),
+      platform: appStorePlatformSchema,
       versionId: z
         .string()
         .optional()
