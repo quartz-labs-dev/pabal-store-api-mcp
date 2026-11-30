@@ -51,6 +51,7 @@ export const SCREENSHOT_TYPE_MAP: Record<string, keyof AppStoreScreenshots> = {
   APP_IPHONE_55: "iphone55",
   APP_IPHONE_47: "iphone47",
   APP_IPHONE_40: "iphone40",
+  APP_IPHONE_DUO: "iphoneDuo",
   APP_IPAD_PRO_3GEN_129: "ipadPro129",
   APP_IPAD_PRO_129: "ipadPro129",
   APP_IPAD_PRO_3GEN_11: "ipadPro11",

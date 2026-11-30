@@ -52,6 +52,22 @@ describe("app-store-service", () => {
         },
       ]);
     });
+    it("uploads iPhone Duo screenshots as one APP_IPHONE_DUO set in order", () => {
+      const result = resolveAppStoreScreenshotUploads("/push/store", {
+        iphoneDuo: [
+          "app-store/screenshots/en-US/iphoneDuo-1.png",
+          "app-store/screenshots/en-US/iphoneDuo-2.png",
+        ],
+      });
+
+      assert.deepEqual(
+        result.map(({ displayType, filename }) => ({ displayType, filename })),
+        [
+          { displayType: "APP_IPHONE_DUO", filename: "iphoneDuo-1.png" },
+          { displayType: "APP_IPHONE_DUO", filename: "iphoneDuo-2.png" },
+        ]
+      );
+    });
   });
 
   describe("resolveAppStoreLocales", () => {

@@ -22,6 +22,8 @@ import { getStoreTargets } from "@/packages/configs/aso-config/store";
 
 /** Mac App Store screenshots are pulled at the 16:10 size they are rendered at. */
 const MAC_SCREENSHOT_SIZE = { width: 2880, height: 1800 };
+/** Duo sets mix portrait and landscape; a square bounding box keeps both at full size. */
+const DUO_SCREENSHOT_SIZE = { width: 2853, height: 2853 };
 import { loadConfig } from "@/packages/configs/secrets-config/config";
 import { updateAppSupportedLocales } from "@/packages/configs/secrets-config/registered-apps";
 import { AppStoreService } from "@/core/services/app-store-service";
@@ -144,6 +146,7 @@ async function downloadScreenshotsToAso(
       const screenshotTypes = [
         "iphone65",
         "iphone61",
+        "iphoneDuo",
         "ipadPro129",
         "appleWatch",
       ] as const;
@@ -165,7 +168,10 @@ async function downloadScreenshotsToAso(
               copyLocalAssetToAso(url, outputPath);
             } else {
               if (url.includes("{w}") || url.includes("{h}")) {
-                url = resolveAppStoreImageUrl(url);
+                url =
+                  type === "iphoneDuo"
+                    ? resolveAppStoreImageUrl(url, DUO_SCREENSHOT_SIZE)
+                    : resolveAppStoreImageUrl(url);
               }
               try {
                 await downloadImage(url, outputPath);

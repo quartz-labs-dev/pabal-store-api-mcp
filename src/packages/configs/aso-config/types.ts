@@ -68,6 +68,8 @@ export interface AppStoreScreenshots {
   iphone55?: string[];
   iphone47?: string[];
   iphone40?: string[];
+  /** APP_IPHONE_DUO: 1398x2034, 2034x1398, 2007x2853 or 2853x2007, mixed in one set. */
+  iphoneDuo?: string[];
   ipad13?: string[];
   ipadPro129?: string[];
   ipadPro11?: string[];

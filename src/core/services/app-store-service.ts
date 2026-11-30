@@ -127,6 +127,7 @@ export function resolveAppStoreScreenshotUploads(
   };
 
   appendUploads(screenshots.iphone65, APP_STORE_DEVICE_TYPES.iphone65);
+  appendUploads(screenshots.iphoneDuo, APP_STORE_DEVICE_TYPES.iphoneDuo);
   appendUploads(
     screenshots.ipad13 ?? screenshots.ipadPro129,
     APP_STORE_DEVICE_TYPES.ipad13

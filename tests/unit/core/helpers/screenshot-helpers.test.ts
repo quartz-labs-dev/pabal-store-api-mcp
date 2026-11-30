@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseGooglePlayScreenshots } from "@/core/helpers/screenshot-helpers";
+import {
+  parseAppStoreScreenshotFilename,
+  parseGooglePlayScreenshots,
+} from "@/core/helpers/screenshot-helpers";
+import { SCREENSHOT_TYPE_MAP } from "@/packages/stores/app-store/constants";
 
 describe("parseGooglePlayScreenshots", () => {
   it("lists a locale's Wear OS files in order, and none for other locales", () => {
@@ -25,5 +29,22 @@ describe("parseGooglePlayScreenshots", () => {
       `${baseDir}/en-US/wear-2.png`,
     ]);
     assert.deepEqual(parseGooglePlayScreenshots(baseDir, "ko-KR").wear, []);
+  });
+});
+
+describe("parseAppStoreScreenshotFilename", () => {
+  it("maps iphoneDuo files to the APP_IPHONE_DUO display type", () => {
+    assert.deepEqual(parseAppStoreScreenshotFilename("iphoneDuo-3.png", "/x"), {
+      filename: "iphoneDuo-3.png",
+      path: "/x/iphoneDuo-3.png",
+      deviceType: "APP_IPHONE_DUO",
+      order: 3,
+    });
+  });
+});
+
+describe("SCREENSHOT_TYPE_MAP", () => {
+  it("pulls APP_IPHONE_DUO sets into iphoneDuo", () => {
+    assert.equal(SCREENSHOT_TYPE_MAP.APP_IPHONE_DUO, "iphoneDuo");
   });
 });

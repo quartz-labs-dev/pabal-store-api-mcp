@@ -108,6 +108,7 @@ const appStoreEntries = (
         ? {
             screenshots: hashSets(screenshotsBaseDir, {
               iphone65: data.screenshots?.iphone65,
+              iphoneDuo: data.screenshots?.iphoneDuo,
               ipad13: data.screenshots?.ipad13 ?? data.screenshots?.ipadPro129,
               appleWatch: data.screenshots?.appleWatch,
             }),

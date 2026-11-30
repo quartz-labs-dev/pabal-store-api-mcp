@@ -61,6 +61,7 @@ Data is saved to the `dataDir` specified in your config:
 │   └── screenshots/{locale}/
 │       ├── iphone65-1.png
 │       ├── iphone65-2.png
+│       ├── iphoneDuo-1.png
 │       └── ...
 └── google-play/
     ├── data.json

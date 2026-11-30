@@ -61,6 +61,7 @@ App Store/Google Play에서 ASO 데이터를 가져와 로컬 캐시에 저장�
 │   └── screenshots/{locale}/
 │       ├── iphone65-1.png
 │       ├── iphone65-2.png
+│       ├── iphoneDuo-1.png
 │       └── ...
 └── google-play/
     ├── data.json
