@@ -7,6 +7,10 @@ Both push tools save a **draft** unless `submit: true` is passed. Run them with
 `dryRun` first, check the draft in App Store Connect, then run again with
 `submit: true`.
 
+When the event or nomination is kept as product data, pabal-resource-mcp
+`public-to-events` and `public-to-nominations` check it and print these
+arguments ready to pass in.
+
 ## events-pull
 
 | Parameter       | Type      | Required    | Default | Description                    |

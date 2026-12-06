@@ -6,6 +6,9 @@ App Store 인앱 이벤트와 피처링 신청(nominations)용 도구입니다. 
 두 push 도구 모두 `submit: true`가 없으면 **초안**으로만 저장합니다. `dryRun`으로
 먼저 확인하고, App Store Connect에서 초안을 본 뒤 `submit: true`로 다시 실행합니다.
 
+이벤트와 신청을 상품 데이터로 관리한다면 pabal-resource-mcp의 `public-to-events`,
+`public-to-nominations`가 검사한 뒤 이 입력을 그대로 만들어 줍니다.
+
 ## events-pull
 
 | 파라미터        | 타입      | 필수   | 기본값  | 설명                           |
