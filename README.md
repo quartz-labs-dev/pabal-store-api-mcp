@@ -61,6 +61,8 @@ See the app management docs for the detailed format: [English](docs/en-US/apps.m
 - **App Management**: `apps-init`, `apps-add`, `apps-search`
 - **ASO Sync**: `aso-pull`, `aso-push`
 - **Creative Assets**: `creatives-push`, `creatives-place`
+- **In-App Events**: `events-pull`, `events-push`
+- **Featuring Nominations**: `nominations-pull`, `nominations-push`
 - **Release Management**: `release-check-versions`, `release-create`, `release-pull-notes`, `release-update-notes`
 
 <br>

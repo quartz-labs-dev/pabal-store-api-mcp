@@ -236,6 +236,12 @@ This applies to every file under `~/.config/pabal-mcp/`; rerun after adding any 
 - Creative assets
   - `creatives-push`: Upload product page header / search results creatives; place them on the editable version or submit them for review on their own ([details](./creatives.md)).
   - `creatives-place`: Place approved creatives on a version per locale, including the live version.
+- In-app events
+  - `events-pull`: List in-app events with state, schedule, and localized text ([details](./events.md)).
+  - `events-push`: Create or update an in-app event, upload card / details media per locale, optionally submit it for review.
+- Featuring nominations
+  - `nominations-pull`: List featuring nominations ([details](./events.md#featuring-nominations)).
+  - `nominations-push`: Create or update a nomination draft, optionally submit it.
 - Release management
   - `release-check-versions`: Show the latest versions per store.
   - `release-create`: Create a new version.

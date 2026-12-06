@@ -79,6 +79,11 @@ Important services:
 - `AppStoreCreativesService`: App Asset Library uploads, standalone review
   submissions, and per-locale creative placements (`creatives-push`,
   `creatives-place`).
+- `AppStoreEventsService`: in-app events, their localizations and card /
+  details media, and event-only review submissions (`events-pull`,
+  `events-push`).
+- `AppStoreNominationsService`: featuring nominations (`nominations-pull`,
+  `nominations-push`).
 - `GooglePlayService`: Google Play-facing workflow orchestration.
 - `service-helpers.ts`: shared service result helpers and prerequisite checks.
 

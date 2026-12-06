@@ -225,6 +225,12 @@ chmod 600 ~/.config/pabal-mcp/*
 - 크리에이티브 자산
   - `creatives-push`: 상품 페이지 헤더·검색 결과 소재를 올리고, 편집 가능한 버전에 배치하거나 단독으로 심사 제출 ([자세히](./creatives.md))
   - `creatives-place`: 승인된 소재를 라이브 버전 포함 버전의 언어마다 배치
+- 인앱 이벤트
+  - `events-pull`: 인앱 이벤트 목록, 상태, 일정, 언어별 문구 조회 ([자세히](./events.md))
+  - `events-push`: 인앱 이벤트 생성·수정, 언어별 카드/상세 미디어 업로드, 선택적으로 심사 제출
+- 피처링 신청
+  - `nominations-pull`: 피처링 신청 목록 조회 ([자세히](./events.md#피처링-신청))
+  - `nominations-push`: 피처링 신청 초안 생성·수정, 선택적으로 제출
 - 릴리스 관리
   - `release-check-versions`: 앱별 최신 버전 조회
   - `release-create`: 새 버전 생성

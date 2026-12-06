@@ -10,6 +10,10 @@ import { handleAsoPull } from "./tools/aso/pull";
 import { handleAsoPush } from "./tools/aso/push";
 import { handleCreativesPlace } from "./tools/creatives/place";
 import { handleCreativesPush } from "./tools/creatives/push";
+import { handleEventsPull } from "./tools/events/pull";
+import { handleEventsPush } from "./tools/events/push";
+import { handleNominationsPull } from "./tools/nominations/pull";
+import { handleNominationsPush } from "./tools/nominations/push";
 import { handleAsoCreateVersion } from "./tools/release/create";
 import { handleAsoPullReleaseNotes } from "./tools/release/pull-notes";
 import { handleUpdateNotes } from "./tools/release/update-notes";
@@ -436,6 +440,211 @@ registerToolWithInfo(
   },
   handleCreativesPlace,
   "Creative Assets"
+);
+
+// ============================================================================
+// In-App Events (events-*)
+// ============================================================================
+
+registerToolWithInfo(
+  "events-pull",
+  {
+    description:
+      "List the app's App Store in-app events with state, schedule, localized text, and media slots.",
+    inputSchema: z.object({
+      app: z.string().optional().describe("Registered app slug"),
+      bundleId: z.string().optional().describe("App Store bundle ID"),
+      includeClosed: z
+        .boolean()
+        .optional()
+        .describe("Also list PAST and ARCHIVED events (default: false)"),
+    }),
+  },
+  handleEventsPull,
+  "In-App Events"
+);
+
+registerToolWithInfo(
+  "events-push",
+  {
+    description:
+      "Create or update an App Store in-app event: attributes, territory schedule, localized text (name 30, short 50, long 120 chars), and card / details page media per locale. Matches an existing event by eventId or referenceName. Saves a draft; submit: true opens a new review submission holding only this event. Run with dryRun first.",
+    inputSchema: z.object({
+      app: z.string().optional().describe("Registered app slug"),
+      bundleId: z.string().optional().describe("App Store bundle ID"),
+      eventId: z
+        .string()
+        .optional()
+        .describe("Event to update (default: match by referenceName)"),
+      referenceName: z
+        .string()
+        .describe("Internal name in App Store Connect (not shown to users)"),
+      badge: z
+        .enum([
+          "LIVE_EVENT",
+          "PREMIERE",
+          "CHALLENGE",
+          "COMPETITION",
+          "NEW_SEASON",
+          "MAJOR_UPDATE",
+          "SPECIAL_EVENT",
+        ])
+        .optional(),
+      purpose: z
+        .enum([
+          "APPROPRIATE_FOR_ALL_USERS",
+          "ATTRACT_NEW_USERS",
+          "KEEP_ACTIVE_USERS_INFORMED",
+          "BRING_BACK_LAPSED_USERS",
+        ])
+        .optional(),
+      priority: z.enum(["HIGH", "NORMAL"]).optional(),
+      deepLink: z.string().optional().describe("Universal link or URL scheme"),
+      purchaseRequirement: z
+        .string()
+        .optional()
+        .describe("e.g. NO_COST_ASSOCIATED, IN_APP_PURCHASE"),
+      primaryLocale: z.string().optional().describe("e.g. en-US"),
+      schedules: z
+        .array(
+          z.object({
+            territories: z
+              .array(z.string())
+              .optional()
+              .describe("Territory IDs (USA, KOR, ...). Omit for all"),
+            publishStart: z
+              .string()
+              .describe("ISO 8601; when the event card starts showing"),
+            eventStart: z.string().describe("ISO 8601"),
+            eventEnd: z.string().describe("ISO 8601"),
+          })
+        )
+        .optional(),
+      localizations: z
+        .array(
+          z.object({
+            locale: z.string(),
+            name: z.string().optional(),
+            shortDescription: z.string().optional(),
+            longDescription: z.string().optional(),
+            cardMedia: z
+              .string()
+              .optional()
+              .describe("Absolute path: event card image or video (16:9)"),
+            detailsMedia: z
+              .string()
+              .optional()
+              .describe(
+                "Absolute path: event details page image or video (9:16)"
+              ),
+            previewFrameTimeCode: z
+              .string()
+              .optional()
+              .describe("Video poster frame, HH:MM:SS:FF"),
+          })
+        )
+        .min(1),
+      submit: z
+        .boolean()
+        .optional()
+        .describe(
+          "If true, submits the event for review after saving (default: false)"
+        ),
+      dryRun: z
+        .boolean()
+        .optional()
+        .describe("If true, shows what would be created or replaced"),
+      processingTimeoutMs: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("How long to wait for each media upload (default: 600000)"),
+    }),
+  },
+  handleEventsPush,
+  "In-App Events"
+);
+
+// ============================================================================
+// Featuring Nominations (nominations-*)
+// ============================================================================
+
+registerToolWithInfo(
+  "nominations-pull",
+  {
+    description:
+      "List the app's App Store featuring nominations (draft and submitted).",
+    inputSchema: z.object({
+      app: z.string().optional().describe("Registered app slug"),
+      bundleId: z.string().optional().describe("App Store bundle ID"),
+      includeArchived: z
+        .boolean()
+        .optional()
+        .describe("Also list archived nominations (default: false)"),
+    }),
+  },
+  handleNominationsPull,
+  "Featuring Nominations"
+);
+
+registerToolWithInfo(
+  "nominations-push",
+  {
+    description:
+      "Create or update an App Store featuring nomination for this app. Matches a draft by nominationId or name. Saves a draft; submit: true sends it to Apple's editorial team. Run with dryRun first.",
+    inputSchema: z.object({
+      app: z.string().optional().describe("Registered app slug"),
+      bundleId: z.string().optional().describe("App Store bundle ID"),
+      nominationId: z
+        .string()
+        .optional()
+        .describe("Nomination to update (default: draft with the same name)"),
+      name: z.string().describe("Nomination name"),
+      type: z.enum(["APP_LAUNCH", "APP_ENHANCEMENTS", "NEW_CONTENT"]),
+      description: z
+        .string()
+        .describe("What is new and why it is worth featuring"),
+      publishStartDate: z
+        .string()
+        .describe("ISO 8601; when the launch or content goes live"),
+      publishEndDate: z.string().optional().describe("ISO 8601"),
+      deviceFamilies: z
+        .array(
+          z.enum(["IPHONE", "IPAD", "APPLE_TV", "APPLE_WATCH", "MAC", "VISION"])
+        )
+        .optional(),
+      locales: z
+        .array(z.string())
+        .optional()
+        .describe("Localizations the release supports"),
+      supplementalMaterialsUris: z
+        .array(z.string())
+        .optional()
+        .describe("Links to press kits, videos, or screenshots"),
+      inAppEventIds: z
+        .array(z.string())
+        .optional()
+        .describe("Related in-app event IDs (from events-pull)"),
+      launchInSelectMarketsFirst: z.boolean().optional(),
+      notes: z.string().optional(),
+      preOrderEnabled: z.boolean().optional(),
+      territories: z
+        .array(z.string())
+        .optional()
+        .describe("Supported territory IDs (USA, KOR, ...)"),
+      submit: z
+        .boolean()
+        .optional()
+        .describe("If true, submits the nomination (default: false, draft)"),
+      dryRun: z
+        .boolean()
+        .optional()
+        .describe("If true, shows whether it would create or update"),
+    }),
+  },
+  handleNominationsPush,
+  "Featuring Nominations"
 );
 
 // ============================================================================

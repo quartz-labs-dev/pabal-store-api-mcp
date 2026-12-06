@@ -128,3 +128,26 @@ Rules:
 - On a live version, `creatives-place` only accepts `APPROVED` assets.
 - The first live run of a new publishing path should be attended. Use
   `dryRun` first.
+
+## In-App Events and Featuring Nominations
+
+Both go through `AppStoreClient.requestJson` like the asset library
+(`app-events.ts`, `nominations.ts`).
+
+Rules:
+
+- Both tools save drafts by default. `submit: true` is the only path that
+  sends anything to Apple (App Review for events, the editorial team for
+  nominations); neither can be pulled back by the tool.
+- An event review submission is always newly created, for the same reason as
+  creatives: an open draft submission may hold a version or other items.
+- `events-push` does not submit when any localization or media upload failed.
+- A media slot (`EVENT_CARD`, `EVENT_DETAILS_PAGE`) holds one image or one
+  video. Uploading a new file deletes the slot's old media first.
+- Matching by `referenceName` skips `PAST` and `ARCHIVED` events, so a yearly
+  event with the same name creates a new event.
+- Creating an event can create the primary locale's localization with it.
+  Localizations are re-read after create and upserted by locale.
+- `GET /v1/nominations` requires `filter[state]`, and it takes one value; a
+  comma list returns 400. List each state separately.
+- Omitted schedule territories mean every territory from `/v1/territories`.
